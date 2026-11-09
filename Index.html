@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Css'); ?>
+  <style>
+    header { padding: 22px 0; border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .logo { display: flex; gap: 12px; align-items: center; min-width: 0; }
+    .logo i { width: 40px; height: 40px; border-radius: 12px; background: var(--terra); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+    .logo b { display: block; font-size: 16px; } .logo small { color: var(--muted); }
+    .hero { padding: 44px 0 30px; display: grid; gap: 28px; }
+    @media (min-width: 900px) { .hero { grid-template-columns: 1.15fr 1fr; align-items: end; } }
+    .hero h1 { font-size: clamp(34px, 5.4vw, 56px); margin-top: 10px; }
+    .hero h1 em { font-style: italic; color: var(--terra); }
+    .lead { font-size: 17px; margin-top: 14px; max-width: 520px; }
+    .saldo { background: var(--ink); color: #fff; border-radius: 24px; padding: 26px; }
+    .saldo small { color: #cdb9a6; font-weight: 600; }
+    .saldo .big { font-family: "Fraunces"; font-size: clamp(36px, 5vw, 48px); margin-top: 6px; }
+    .saldo .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    .saldo .row div { background: rgba(255,255,255,.07); border-radius: 14px; padding: 12px 14px; }
+    .saldo .row b { display: block; font-size: 17px; margin-top: 2px; }
+    .grid { display: grid; gap: 18px; padding-bottom: 60px; }
+    @media (min-width: 900px) { .grid { grid-template-columns: 1.3fr 1fr; } }
+    .card h2 { font-size: 22px; }
+    .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    .tx { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+    .tx:last-child { border-bottom: 0; }
+    .tx small { display: block; color: var(--muted); }
+    .progress { height: 10px; background: #efe5d6; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+    .progress i { display: block; height: 100%; background: var(--olive); border-radius: 99px; }
+    .cat { display: grid; gap: 10px; margin-top: 12px; }
+    .cat div { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+    .cat div span:last-child { grid-column: 1 / -1; height: 6px; background: var(--terra-soft); border-radius: 99px; overflow: hidden; }
+    .cat div span:last-child i { display: block; height: 100%; background: var(--terra); }
+    .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 14px; }
+    .mo { border-radius: 12px; padding: 10px; font-size: 13px; text-align: center; border: 1px solid var(--line); }
+    .mo b { display: block; font-size: 14px; }
+    .mo.ok { background: var(--olive-soft); border-color: #c9d9b5; color: #3d5524; }
+    .mo.no { background: var(--terra-soft); border-color: #efc4b5; color: var(--terra-dark); }
+    .alert { border-radius: 14px; padding: 14px 16px; margin-top: 14px; font-weight: 600; }
+    .alert.ok { background: var(--olive-soft); color: #3d5524; } .alert.no { background: var(--gold-soft); color: #7a5410; }
+    footer { padding: 26px 0 40px; color: var(--muted); font-size: 13px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo">
+        <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg></i>
+        <div><b id="nama">Kas Warga</b><small id="alamat"></small></div>
+      </div>
+      <a class="btn light" href="#cek">Cek iuran saya</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Laporan kas terbuka</div>
+        <h1>Uang warga, <em>dicatat terbuka</em> untuk semua.</h1>
+        <p class="lead muted">Setiap iuran dan pengeluaran tercatat rapi dan bisa dilihat siapa saja. Bendahara: <b id="bendahara">-</b>.</p>
+      </div>
+      <div class="saldo">
+        <small>Saldo kas saat ini</small>
+        <div class="big rp" id="saldo">Rp0</div>
+        <div class="row">
+          <div><small>Total masuk</small><b class="rp" id="masuk">-</b></div>
+          <div><small>Total keluar</small><b class="rp" id="keluar">-</b></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Kas 6 bulan terakhir</h2>
+        <div class="legend"><span><i style="background:#5b7a3a"></i>Masuk</span><span><i style="background:#c4553a"></i>Keluar</span></div>
+        <div id="grafik" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Iuran bulan ini</h2>
+        <p class="muted" style="margin:6px 0 0" id="lunasInfo"></p>
+        <div class="progress"><i id="lunasBar" style="width:0"></i></div>
+        <h3 style="font-size:18px;margin-top:22px">Pengeluaran per pos</h3>
+        <div class="cat" id="kategori"></div>
+      </div>
+      <div class="card">
+        <h2>Transaksi terbaru</h2>
+        <div id="riwayat" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="cek">
+        <div class="eyebrow">Untuk warga</div>
+        <h2 style="margin-top:6px">Cek iuran saya</h2>
+        <form id="formCek">
+          <label class="field"><span id="labelWarga">Nama warga</span><select class="input" name="kode" id="selWarga" required></select></label>
+          <label class="field"><span>4 digit terakhir nomor WA</span><input class="input" name="wa4" inputmode="numeric" maxlength="4" pattern="\d{4}" required></label>
+          <button class="btn" style="width:100%;margin-top:16px" id="btnCek">Lihat status</button>
+        </form>
+        <div id="hasilCek"></div>
+        <p class="muted" style="font-size:13px;margin-top:14px" id="infoBayar"></p>
+      </div>
+    </div>
+  </main>
+  <footer>Dibuat dengan Google Apps Script · <span id="namaFooter"></span></footer>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    var D = null;
+    rpc('getPublik').then(function (d) {
+      D = d;
+      $('#nama').textContent = d.nama; $('#namaFooter').textContent = d.nama; $('#alamat').textContent = d.alamat;
+      $('#bendahara').textContent = d.bendahara || '-';
+      $('#saldo').textContent = rp(d.saldo); $('#masuk').textContent = rp(d.masuk); $('#keluar').textContent = rp(d.keluar);
+      $('#grafik').innerHTML = grafik(d.grafik);
+      var pct = d.jumlahWarga ? Math.round(d.lunasBulanIni / d.jumlahWarga * 100) : 0;
+      $('#lunasInfo').textContent = d.lunasBulanIni + ' dari ' + d.jumlahWarga + ' warga sudah bayar ' + namaBulan(d.bulanIni) + ' (' + pct + '%)';
+      $('#lunasBar').style.width = pct + '%';
+      var maxK = d.pengeluaranKategori.length ? d.pengeluaranKategori[0].jumlah : 1;
+      $('#kategori').innerHTML = d.pengeluaranKategori.slice(0, 6).map(function (k) {
+        return '<div><span>' + esc(k.kategori) + '</span><b class="rp">' + rp(k.jumlah) + '</b><span><i style="width:' + Math.round(k.jumlah / maxK * 100) + '%"></i></span></div>';
+      }).join('') || '<p class="muted">Belum ada pengeluaran.</p>';
+      $('#riwayat').innerHTML = d.riwayat.map(function (t) {
+        var m = t.jenis === 'MASUK';
+        return '<div class="tx"><div><b>' + esc(t.judul) + '</b><small>' + tgl(t.tanggal) + ' · ' + esc(t.kategori) + '</small></div><div style="text-align:right"><b class="rp" style="color:' + (m ? '#5b7a3a' : '#a5432b') + '">' + (m ? '+' : '−') + rp(t.jumlah) + '</b><small><span class="pill ' + (m ? 'in' : 'out') + '">' + (m ? 'Masuk' : 'Keluar') + '</span></small></div></div>';
+      }).join('') || '<p class="muted">Belum ada transaksi.</p>';
+      if (d.tampilNama) {
+        $('#selWarga').innerHTML = '<option value="">Pilih nama</option>' + d.daftarWarga.map(function (w) { return '<option value="' + esc(w.kode) + '">' + esc(w.label) + '</option>'; }).join('');
+      } else {
+        $('#labelWarga').textContent = 'Kode warga (dari bendahara)';
+        $('#selWarga').outerHTML = '<input class="input" name="kode" id="selWarga" required placeholder="Contoh: W01">';
+      }
+      $('#infoBayar').textContent = d.infoBayar ? 'Cara bayar: ' + d.infoBayar : '';
+    }).catch(function (e) { toast(e.message, true); });
+
+    $('#formCek').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var b = $('#btnCek'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+      rpc('cekIuran', ev.target.kode.value, ev.target.wa4.value).then(function (s) {
+        var wa = D && D.waBendahara ? 'https://wa.me/' + D.waBendahara + '?text=' + encodeURIComponent('Halo ' + (D.bendahara || 'Bendahara') + ', saya ' + s.nama + ' (' + s.blok + ') mau konfirmasi pembayaran iuran.') : '';
+        $('#hasilCek').innerHTML =
+          '<div class="alert ' + (s.tunggakan ? 'no' : 'ok') + '">' + (s.tunggakan
+            ? esc(s.nama) + ': ada ' + s.tunggakan + ' bulan belum dibayar (' + rp(s.totalTunggakan) + ').'
+            : esc(s.nama) + ': semua iuran sudah lunas. Terima kasih!') + '</div>' +
+          '<div class="months">' + s.bulan.slice().reverse().map(function (m) {
+            return '<div class="mo ' + (m.lunas ? 'ok' : 'no') + '"><b>' + namaBulan(m.periode, true) + '</b>' + (m.lunas ? 'Lunas ' + tgl(m.tanggal).replace(/ \d{4}$/, '') : 'Belum') + '</div>';
+          }).join('') + '</div>' +
+          (s.tunggakan && wa ? '<a class="btn olive" style="width:100%;margin-top:14px" target="_blank" rel="noopener" href="' + wa + '">Konfirmasi ke bendahara via WhatsApp</a>' : '');
+      }).catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; b.textContent = 'Lihat status'; });
+    });
+  </script>
+</body>
+</html>

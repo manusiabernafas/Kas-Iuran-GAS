@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Css'); ?>
+  <style>
+    #login { min-height: 100vh; display: none; place-items: center; padding: 20px; }
+    #app { display: none; }
+    .top { background: var(--ink); color: #fff; }
+    .top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; flex-wrap: wrap; }
+    .top small { color: #cdb9a6; display: block; font-size: 13px; }
+    .top a, .top button { color: #fff; background: rgba(255,255,255,.08); border: 0; border-radius: 10px; height: 38px; padding: 0 14px; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 0; scrollbar-width: none; }
+    .tab { border: 0; background: transparent; padding: 10px 16px; border-radius: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .tab.on { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+    main { padding: 18px 0 60px; }
+    .pane { display: none; } .pane.on { display: grid; gap: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 900px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+    .stat small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .stat b { display: block; font-family: "Fraunces"; font-size: 26px; margin-top: 4px; }
+    .two { display: grid; gap: 16px; } @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chips label { position: relative; }
+    .chips input { position: absolute; opacity: 0; }
+    .chips span { display: inline-block; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; background: #fff; cursor: pointer; }
+    .chips input:checked + span { background: var(--terra); color: #fff; border-color: var(--terra); }
+    .chips input:disabled + span { background: var(--olive-soft); color: var(--olive); border-color: #c9d9b5; cursor: default; }
+    .chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(196,85,58,.25); }
+    .seg { display: inline-flex; background: #efe5d6; padding: 4px; border-radius: 12px; }
+    .seg button { border: 0; background: transparent; padding: 8px 16px; border-radius: 9px; font-weight: 600; }
+    .seg button.on { background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 10px 8px; border-bottom: 1px solid #f1e8da; vertical-align: middle; }
+    .scroll { overflow-x: auto; }
+    .dot { display: inline-block; width: 22px; height: 22px; border-radius: 7px; }
+    .dot.y { background: var(--olive); } .dot.n { background: #efd9cf; }
+    .mini { height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; }
+    .mini:hover { border-color: var(--ink); }
+    a.mini { color: var(--ink); }
+    .rekap td:first-child { position: sticky; left: 0; background: var(--card); }
+  </style>
+</head>
+<body>
+  <section id="login">
+    <form class="card" id="formLogin" style="width:min(380px,100%)">
+      <div class="eyebrow">Panel bendahara</div>
+      <h1 style="font-size:30px;margin-top:8px">Masuk</h1>
+      <p class="muted" style="margin:6px 0 0">Password ada di sheet Pengaturan (password_admin).</p>
+      <label class="field"><span>Password</span><input class="input" type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn" style="width:100%;margin-top:18px" id="btnLogin">Masuk</button>
+    </form>
+  </section>
+
+  <div id="app">
+    <div class="top"><div class="wrap">
+      <div><b class="serif" style="font-size:19px" id="hNama">Bendahara</b><small id="hSaldo"></small></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a id="lnkPublik" target="_blank" rel="noopener">Halaman warga</a><button onclick="keluar()">Keluar</button></div>
+    </div></div>
+    <div class="wrap">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="ringkas">Ringkasan</button>
+        <button class="tab" data-tab="iuran">Catat iuran</button>
+        <button class="tab" data-tab="kas">Kas masuk/keluar</button>
+        <button class="tab" data-tab="rekap">Rekap & tunggakan</button>
+      </div>
+    </div>
+    <main class="wrap">
+      <section class="pane on" id="p-ringkas">
+        <div class="stats">
+          <div class="card stat"><small>Saldo kas</small><b class="rp" id="sSaldo"></b></div>
+          <div class="card stat"><small>Lunas bulan ini</small><b id="sLunas"></b></div>
+          <div class="card stat"><small>Warga menunggak</small><b id="sNunggak"></b></div>
+          <div class="card stat"><small>Total tunggakan</small><b class="rp" id="sTunggak"></b></div>
+        </div>
+        <div class="two">
+          <div class="card"><h2 style="font-size:20px">Kas 6 bulan</h2><div id="grafik" style="margin-top:10px"></div></div>
+          <div class="card"><h2 style="font-size:20px">Iuran terbaru</h2><div class="scroll"><table><tbody id="iuranBaru"></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section class="pane" id="p-iuran">
+        <form class="card" id="formIuran">
+          <h2 style="font-size:22px">Catat pembayaran iuran</h2>
+          <label class="field"><span>Warga</span><select class="input" name="kode" id="selWarga" required></select></label>
+          <div class="field"><span>Bulan yang dibayar <span class="muted" style="font-weight:500">(hijau = sudah lunas)</span></span><div class="chips" id="chipBulan"></div></div>
+          <div class="two" style="margin-top:4px">
+            <label class="field"><span>Nominal per bulan</span><input class="input" name="jumlah" type="number" min="1000" step="1000"></label>
+            <label class="field"><span>Metode</span><select class="input" name="metode"><option>Tunai</option><option>Transfer</option><option>QRIS</option></select></label>
+          </div>
+          <label class="field"><span>Catatan (opsional)</span><input class="input" name="catatan" maxlength="100"></label>
+          <button class="btn olive" style="margin-top:18px" id="btnIuran">Simpan pembayaran</button>
+          <span class="muted" id="totalIuran" style="margin-left:12px"></span>
+        </form>
+      </section>
+
+      <section class="pane" id="p-kas">
+        <form class="card" id="formKas">
+          <h2 style="font-size:22px">Catat transaksi kas</h2>
+          <div class="seg" style="margin-top:12px" id="segJenis"><button type="button" class="on" data-j="KELUAR">Pengeluaran</button><button type="button" data-j="MASUK">Pemasukan lain</button></div>
+          <div class="two">
+            <label class="field"><span>Tanggal</span><input class="input" type="date" name="tanggal" required></label>
+            <label class="field"><span>Kategori</span><select class="input" name="kategori" id="selKategori"></select></label>
+          </div>
+          <label class="field"><span>Keterangan</span><input class="input" name="keterangan" maxlength="120" required placeholder="Contoh: Beli lampu jalan 3 buah"></label>
+          <label class="field"><span>Jumlah (Rp)</span><input class="input" type="number" name="jumlah" min="1" required></label>
+          <button class="btn" style="margin-top:18px" id="btnKas">Simpan transaksi</button>
+        </form>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="font-size:20px">Riwayat kas</h2><button class="btn light" style="height:40px" onclick="ekspor()">Unduh laporan CSV</button></div>
+          <div class="scroll"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th style="text-align:right">Jumlah</th><th></th></tr></thead><tbody id="tblKas"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="pane" id="p-rekap">
+        <div class="card">
+          <h2 style="font-size:22px">Rekap iuran per warga</h2>
+          <p class="muted" style="margin:6px 0 0">Kotak hijau = lunas. Tombol WA membuka pesan pengingat yang sudah terisi.</p>
+          <div class="scroll" style="margin-top:12px"><table class="rekap"><thead id="rekapHead"></thead><tbody id="rekapBody"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    var KEY = 'kas_admin', token = null, D = null, jenisKas = 'KELUAR', URL_APP = '<?= urlApp ?>';
+    try { token = sessionStorage.getItem(KEY); } catch (e) {}
+    if (token) muat(); else $('#login').style.display = 'grid';
+
+    $('#formLogin').addEventListener('submit', function (ev) {
+      ev.preventDefault(); var b = $('#btnLogin'); b.disabled = true;
+      rpc('masukAdmin', ev.target.password.value).then(function (t) { token = t; try { sessionStorage.setItem(KEY, t); } catch (e) {} muat(); })
+        .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
+    });
+    function keluar() { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+    function gagal(e) { toast(e.message, true); if (/Sesi/.test(e.message)) keluar(); }
+
+    $$('.tab').forEach(function (t) { t.onclick = function () {
+      $$('.tab').forEach(function (x) { x.classList.toggle('on', x === t); });
+      $$('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + t.dataset.tab); });
+    }; });
+
+    function muat() {
+      rpc('getAdmin', token).then(function (d) {
+        D = d; $('#login').style.display = 'none'; $('#app').style.display = 'block';
+        var p = d.publik;
+        $('#hNama').textContent = p.nama; $('#hSaldo').textContent = 'Saldo ' + rp(p.saldo); $('#lnkPublik').href = URL_APP;
+        $('#sSaldo').textContent = rp(p.saldo); $('#sLunas').textContent = p.lunasBulanIni + ' / ' + p.jumlahWarga;
+        $('#sNunggak').textContent = d.wargaMenunggak; $('#sTunggak').textContent = rp(d.totalTunggakan);
+        $('#grafik').innerHTML = grafik(p.grafik);
+        $('#iuranBaru').innerHTML = d.iuranTerbaru.map(function (x) {
+          return '<tr><td><b>' + esc(x.nama) + '</b><div class="muted" style="font-size:12px">' + tgl(x.tanggal) + ' · ' + esc(x.metode) + '</div></td><td>' + namaBulan(x.periode, true) + '</td><td class="rp" style="text-align:right">' + rp(x.jumlah) + '</td></tr>';
+        }).join('') || '<tr><td class="muted">Belum ada iuran.</td></tr>';
+        var pilih = $('#selWarga').value;
+        $('#selWarga').innerHTML = '<option value="">Pilih warga</option>' + d.rekap.map(function (r) {
+          return '<option value="' + esc(r.kode) + '">' + esc(r.nama) + (r.blok ? ' · ' + esc(r.blok) : '') + (r.tunggakan ? ' (nunggak ' + r.tunggakan + ')' : '') + '</option>';
+        }).join('');
+        $('#selWarga').value = pilih; chipBulan();
+        isiKategori();
+        $('#tblKas').innerHTML = d.kas.map(function (k) {
+          var m = k.jenis === 'MASUK';
+          return '<tr><td style="white-space:nowrap">' + tgl(k.tanggal) + '</td><td><b>' + esc(k.keterangan) + '</b><div class="muted" style="font-size:12px">' + esc(k.kategori) + '</div></td><td><span class="pill ' + (m ? 'in' : 'out') + '">' + (m ? 'Masuk' : 'Keluar') + '</span></td><td class="rp" style="text-align:right">' + rp(k.jumlah) + '</td><td style="text-align:right"><button class="mini" data-hapus="' + esc(k.id) + '">Hapus</button></td></tr>';
+        }).join('') || '<tr><td colspan="5" class="muted">Belum ada transaksi.</td></tr>';
+        $$('[data-hapus]').forEach(function (b) { b.onclick = function () { if (!confirm('Hapus transaksi ini?')) return; b.disabled = true; rpc('hapusTransaksi', token, b.dataset.hapus).then(function () { toast('Transaksi dihapus.'); muat(); }).catch(gagal); }; });
+        $('#rekapHead').innerHTML = '<tr><th>Warga</th>' + d.periode.map(function (x) { return '<th>' + namaBulan(x, true) + '</th>'; }).join('') + '<th>Tunggakan</th><th></th></tr>';
+        $('#rekapBody').innerHTML = d.rekap.map(function (r) {
+          var pesan = 'Assalamualaikum ' + r.nama + ', mengingatkan iuran ' + p.nama + ' ada ' + r.tunggakan + ' bulan belum dibayar (' + rp(r.totalTunggakan) + '). ' + (p.infoBayar || '') + ' Cek status: ' + URL_APP + ' Terima kasih.';
+          return '<tr><td><b>' + esc(r.nama) + '</b><div class="muted" style="font-size:12px">' + esc(r.blok) + '</div></td>' + r.lunas.map(function (l) { return '<td><span class="dot ' + (l ? 'y' : 'n') + '" title="' + (l ? 'Lunas' : 'Belum') + '"></span></td>'; }).join('') +
+            '<td class="rp">' + (r.tunggakan ? '<b style="color:#a5432b">' + rp(r.totalTunggakan) + '</b>' : '<span class="muted">Lunas</span>') + '</td>' +
+            '<td>' + (r.tunggakan && r.wa ? '<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + esc(r.wa) + '?text=' + encodeURIComponent(pesan) + '">Ingatkan WA</a>' : '') + '</td></tr>';
+        }).join('');
+      }).catch(gagal);
+    }
+
+    function chipBulan() {
+      var r = D && D.rekap.filter(function (x) { return x.kode === $('#selWarga').value; })[0];
+      var akhir = D ? D.periode[D.periode.length - 1] : '';
+      var depan = []; // tambah 2 bulan ke depan untuk bayar di muka
+      if (akhir) { var y = +akhir.slice(0, 4), m = +akhir.slice(5, 7); for (var i = 0; i < 2; i++) { m++; if (m > 12) { m = 1; y++; } depan.push(y + '-' + ('0' + m).slice(-2)); } }
+      var list = (D ? D.periode : []).concat(depan);
+      $('#chipBulan').innerHTML = r ? list.map(function (p, i) {
+        var lunas = i < r.lunas.length && r.lunas[i];
+        return '<label><input type="checkbox" name="periode" value="' + p + '"' + (lunas ? ' disabled checked' : '') + '><span>' + namaBulan(p, true) + '</span></label>';
+      }).join('') : '<span class="muted">Pilih warga dulu.</span>';
+      if (r) $('#formIuran').jumlah.value = r.iuran;
+      hitungTotal();
+      $$('#chipBulan input').forEach(function (c) { c.onchange = hitungTotal; });
+    }
+    function hitungTotal() {
+      var n = $$('#chipBulan input:checked:not(:disabled)').length, j = Number($('#formIuran').jumlah.value) || 0;
+      $('#totalIuran').textContent = n ? n + ' bulan × ' + rp(j) + ' = ' + rp(n * j) : '';
+    }
+    $('#selWarga').onchange = chipBulan;
+    $('#formIuran').jumlah.oninput = hitungTotal;
+    $('#formIuran').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var f = ev.target, periode = $$('#chipBulan input:checked:not(:disabled)').map(function (c) { return c.value; });
+      if (!periode.length) { toast('Pilih bulan yang dibayar.', true); return; }
+      var b = $('#btnIuran'); b.disabled = true;
+      rpc('catatIuran', token, { kode: f.kode.value, periode: periode, jumlah: f.jumlah.value, metode: f.metode.value, catatan: f.catatan.value })
+        .then(function (r) { toast(r.tercatat + ' bulan tercatat (' + rp(r.total) + ').'); f.catatan.value = ''; muat(); })
+        .catch(gagal).then(function () { b.disabled = false; });
+    });
+
+    function isiKategori() {
+      var list = jenisKas === 'KELUAR' ? D.kategoriKeluar : D.kategoriMasuk;
+      $('#selKategori').innerHTML = list.map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('');
+    }
+    $$('#segJenis button').forEach(function (b) { b.onclick = function () { jenisKas = b.dataset.j; $$('#segJenis button').forEach(function (x) { x.classList.toggle('on', x === b); }); isiKategori(); }; });
+    $('#formKas').tanggal.value = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    $('#formKas').addEventListener('submit', function (ev) {
+      ev.preventDefault(); var f = ev.target, b = $('#btnKas'); b.disabled = true;
+      rpc('catatKas', token, { jenis: jenisKas, tanggal: f.tanggal.value, kategori: f.kategori.value, keterangan: f.keterangan.value, jumlah: f.jumlah.value })
+        .then(function () { toast('Transaksi tersimpan.'); f.keterangan.value = ''; f.jumlah.value = ''; muat(); })
+        .catch(gagal).then(function () { b.disabled = false; });
+    });
+
+    function ekspor() {
+      rpc('eksporKas', token).then(function (csv) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'laporan-kas-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+      }).catch(gagal);
+    }
+  </script>
+</body>
+</html>
